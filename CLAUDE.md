@@ -18,7 +18,7 @@ In PowerShell use `.\mvnw.cmd` instead of `./mvnw`.
 ./mvnw test -Dtest=ClassName#methodName         # one method
 ```
 
-As of 2026-12-18 the app cannot start, and `contextLoads` fails, because `application.properties` has no MySQL datasource. Remove this note once that is configured.
+To run the app, copy `local.properties.example` to `local.properties` (not committed) and fill it in. Tests need a running MySQL and use a separate `yummy_pos_test` database, with the same login unless `TEST_DB_URL`, `TEST_DB_USERNAME` and `TEST_DB_PASSWORD` are set. Docker is not installed on this PC, so Testcontainers is not used.
 
 ## Git workflow
 
