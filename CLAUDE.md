@@ -1,0 +1,45 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Backend of Yummy POS, a restaurant point-of-sale system that runs offline on one Windows PC. Spring Boot 4.2, Java 17, Maven, MySQL. The frontend is a separate repository, `yummy_pos`.
+
+The full design is in `../docs/spec.md` and `../docs/architecture.md` (outside this repository). Read the relevant sections before building a feature. Check `pom.xml` before using a library, because some planned ones are not added yet.
+
+## Commands
+
+In PowerShell use `.\mvnw.cmd` instead of `./mvnw`.
+
+```bash
+./mvnw spring-boot:run                          # http://localhost:8080
+./mvnw clean package                            # builds an executable WAR
+./mvnw test
+./mvnw test -Dtest=ClassName                    # one class
+./mvnw test -Dtest=ClassName#methodName         # one method
+```
+
+As of 2026-12-18 the app cannot start, and `contextLoads` fails, because `application.properties` has no MySQL datasource. Remove this note once that is configured.
+
+## Git workflow
+
+- Never commit directly to `main` or `development`.
+- Start each feature from an up-to-date `development`, on a branch named `feat/feature_name`, e.g. `feat/order_discount`. Use `fix/name` for bug fixes.
+- If a feature needs both repositories, use the same branch name in each.
+- Make small commits, each with one purpose and in a working state. Do not put a whole feature in one commit.
+- Commit message format: `type(scope): short description`, e.g. `feat(orders): add discount endpoint`. Types: `feat`, `fix`, `refactor`, `style`, `test`, `docs`, `chore`.
+- Run `./mvnw test` before committing.
+- Merge finished features into `development`. `main` receives only tested releases from `development`.
+- Do not rewrite history that has been pushed.
+
+## Architecture
+
+Controller → service interface → `service.impl` → repository. Controllers accept and return DTOs, never entities. Business rules belong in services. The base package is `com.riskhan.yummy_pos._bk` (the underscore is intentional; keep it).
+
+- **Money:** use `BigDecimal`, rounded half up, never `double`. Only `OrderCalculator` computes bill totals.
+- **Stock:** deducted when a line is *sent to the kitchen*, not at payment; paying sends any remaining `NEW` lines first. Only `StockService` changes quantities, and every change writes a `stock_movement`.
+- **History:** name, price, recipe quantities and ingredient cost are copied onto the order when it is made, so later menu changes never alter old bills or profit. Used records are deactivated, not deleted.
+- **Locking:** lock the order row first, then ingredient rows in ID order.
+- **Approval:** a manager approves by sending credentials with the cashier's request. Wrong approver credentials return 403, not 401, because a 401 makes the frontend refresh the cashier's token.
+- **Failed logins:** attempts are counted in a separate transaction, so a rollback does not lose them.
+- **CORS:** configured once in Spring Security; no `@CrossOrigin`.
+- **Schema:** changes go through Flyway migrations only. Never edit a migration that has been pushed. The order table is named `orders`.
