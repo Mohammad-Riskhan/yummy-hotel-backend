@@ -10,6 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -261,15 +263,15 @@ class OrderApiTests extends ApiTestSupport {
 		open(dineIn(table1));
 		open("{\"type\":\"TAKEAWAY\",\"customerName\":\"Nimal\"}");
 		cancel(cashier, open(TAKEAWAY), "\"prepared\":null");
-		String today = BusinessTime.today().toString();
+		String today = businessDay().toString();
 
 		expectCount("", 3);
 		expectCount("?status=OPEN", 2);
 		expectCount("?type=DINE_IN&status=OPEN", 1);
 		expectCount("?search=nimal", 1);
-		expectCount("?search=" + DateTimeFormatter.BASIC_ISO_DATE.format(BusinessTime.today()) + "-003", 1);
+		expectCount("?search=" + DateTimeFormatter.BASIC_ISO_DATE.format(businessDay()) + "-003", 1);
 		expectCount("?from=" + today + "&to=" + today, 3);
-		expectCount("?to=" + BusinessTime.today().minusDays(1), 0);
+		expectCount("?to=" + businessDay().minusDays(1), 0);
 		mvc.perform(as(cashier, get("/api/orders?status=WRONG"))).andExpect(status().isBadRequest());
 	}
 
@@ -311,6 +313,10 @@ class OrderApiTests extends ApiTestSupport {
 		mvc.perform(json(as(manager, put("/api/tables/" + table1.getId())),
 				"{\"name\":\"Table 1\",\"seats\":4,\"active\":false}")).andExpect(status().isConflict())
 				.andExpect(jsonPath("$.fieldErrors.active").isNotEmpty());
+	}
+
+	private LocalDate businessDay() {
+		return BusinessTime.businessDate(Instant.now(), 4);
 	}
 
 	private <T> List<T> runTogether(int times, Callable<T> task) throws Exception {
