@@ -47,7 +47,7 @@ public class IngredientServiceImpl implements IngredientService {
 	@Override
 	@Transactional
 	public IngredientResponse update(Long id, IngredientRequest request) {
-		Ingredient ingredient = ingredientRepository.findById(id)
+		Ingredient ingredient = ingredientRepository.findByIdForUpdate(id)
 				.orElseThrow(() -> new NotFoundException("Ingredient not found."));
 		if (ingredientRepository.existsByNameAndIdNot(request.name().trim(), id)) {
 			throw new ConflictException("name", NAME_USED);
@@ -64,7 +64,8 @@ public class IngredientServiceImpl implements IngredientService {
 			// 200 g must not silently become 200 pieces.
 			throw new ConflictException("unit", "The unit cannot change after the ingredient is used.");
 		}
-		if (hasStock && request.averageCost().compareTo(ingredient.getAverageCost()) != 0) {
+		boolean hasCost = ingredient.getAverageCost().signum() > 0;
+		if (hasStock && hasCost && request.averageCost().compareTo(ingredient.getAverageCost()) != 0) {
 			throw new ConflictException("averageCost", "The cost of ingredients in stock comes from purchases.");
 		}
 		if (ingredient.isActive() && !request.active()) {
