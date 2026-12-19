@@ -46,6 +46,8 @@ import lombok.RequiredArgsConstructor;
 public class ReportServiceImpl implements ReportService {
 
 	private static final int MAX_DAYS = 366;
+	/** Every sale writes several movements, so a year of them is too much for one report. */
+	private static final int MAX_MOVEMENT_DAYS = 31;
 	private static final int TOP_ITEMS = 5;
 	private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
@@ -61,7 +63,11 @@ public class ReportServiceImpl implements ReportService {
 		if (range.from().isAfter(range.to())) {
 			throw new InvalidInputException("to", "The last day must not be before the first day.");
 		}
-		if (ChronoUnit.DAYS.between(range.from(), range.to()) >= MAX_DAYS) {
+		long days = ChronoUnit.DAYS.between(range.from(), range.to()) + 1;
+		if (name == ReportName.STOCK_MOVEMENTS && days > MAX_MOVEMENT_DAYS) {
+			throw new InvalidInputException("to", "Choose at most 31 days for stock movements.");
+		}
+		if (days > MAX_DAYS) {
 			throw new InvalidInputException("to", "Choose at most one year.");
 		}
 		return build(name, range);

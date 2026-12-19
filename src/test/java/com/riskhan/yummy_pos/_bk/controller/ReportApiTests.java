@@ -230,6 +230,8 @@ class ReportApiTests extends ApiTestSupport {
 		mvc.perform(as(manager, get("/api/reports/wrong"))).andExpect(status().isNotFound());
 		report("sales", today, today.minusDays(1)).andExpect(status().isBadRequest());
 		report("sales", today.minusYears(2), today).andExpect(status().isBadRequest());
+		report("stock-movements", today.minusDays(30), today).andExpect(status().isOk());
+		report("stock-movements", today.minusDays(31), today).andExpect(status().isBadRequest());
 	}
 
 	/** The example of spec section 4.1, paid by card: Rs. 2,337.00. */
