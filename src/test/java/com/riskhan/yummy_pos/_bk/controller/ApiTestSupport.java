@@ -1,0 +1,60 @@
+package com.riskhan.yummy_pos._bk.controller;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
+
+import com.riskhan.yummy_pos._bk.entity.User;
+import com.riskhan.yummy_pos._bk.enums.Role;
+import com.riskhan.yummy_pos._bk.repository.RefreshTokenRepository;
+import com.riskhan.yummy_pos._bk.repository.UserRepository;
+import com.riskhan.yummy_pos._bk.security.JwtService;
+import com.riskhan.yummy_pos._bk.security.PasswordHasher;
+
+/** Shared helpers for API tests on the real MySQL test database. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+abstract class ApiTestSupport {
+
+	static final String PASSWORD = "password-1";
+
+	@Autowired
+	MockMvc mvc;
+	@Autowired
+	UserRepository userRepository;
+	@Autowired
+	private RefreshTokenRepository refreshTokenRepository;
+	@Autowired
+	private PasswordHasher passwordHasher;
+	@Autowired
+	private JwtService jwtService;
+
+	void deleteUsers() {
+		refreshTokenRepository.deleteAll();
+		userRepository.deleteAll();
+	}
+
+	User saveUser(String username, Role role) {
+		User user = new User();
+		user.setUsername(username);
+		user.setFullName(username);
+		user.setRole(role);
+		user.setPasswordHash(passwordHasher.hash("password", PASSWORD));
+		user.setMustChangePassword(false);
+		return userRepository.save(user);
+	}
+
+	<B extends AbstractMockHttpServletRequestBuilder<B>> B as(User user, B request) {
+		return request.header("Authorization", "Bearer " + jwtService.createAccessToken(user.getId()));
+	}
+
+	<B extends AbstractMockHttpServletRequestBuilder<B>> B json(B request, String body) {
+		return request.contentType(MediaType.APPLICATION_JSON).content(body);
+	}
+
+}

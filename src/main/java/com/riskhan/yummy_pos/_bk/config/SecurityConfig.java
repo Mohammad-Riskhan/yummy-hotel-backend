@@ -35,6 +35,7 @@ public class SecurityConfig {
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh", "/api/auth/logout")
 						.permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/menu-images/*").permitAll()
 						.requestMatchers("/api/auth/**").authenticated()
 						// Users who must change their password have no role, so they are stopped here.
 						.requestMatchers("/api/**").hasRole("CASHIER")

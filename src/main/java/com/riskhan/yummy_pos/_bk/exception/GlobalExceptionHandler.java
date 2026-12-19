@@ -16,6 +16,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import com.riskhan.yummy_pos._bk.dto.response.ErrorResponse;
@@ -71,6 +72,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		ex.getBindingResult().getFieldErrors()
 				.forEach(error -> fieldErrors.putIfAbsent(error.getField(), error.getDefaultMessage()));
 		return build(ErrorCode.VALIDATION_FAILED, "Please check the highlighted fields.", fieldErrors);
+	}
+
+	@Override
+	protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException ex,
+			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		return build(ErrorCode.FILE_TOO_LARGE, "Choose an image of 5 MB or less.", Map.of());
 	}
 
 	/** Gives Spring MVC's own errors (bad JSON, unknown path, wrong method) the same format. */
