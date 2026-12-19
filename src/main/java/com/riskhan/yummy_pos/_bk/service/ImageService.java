@@ -9,6 +9,7 @@ public interface ImageService {
 
 	Resource load(String fileName);
 
-	void delete(String fileName);
+	/** Deletes the replaced image after a commit, or the new one after a rollback. Either can be null. */
+	void deleteUnusedLater(String oldImage, String newImage);
 
 }

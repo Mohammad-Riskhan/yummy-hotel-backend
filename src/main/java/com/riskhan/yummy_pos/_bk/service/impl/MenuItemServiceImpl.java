@@ -7,8 +7,6 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.riskhan.yummy_pos._bk.dto.request.CreateMenuItemRequest;
 import com.riskhan.yummy_pos._bk.dto.request.UpdateMenuItemRequest;
@@ -115,19 +113,9 @@ public class MenuItemServiceImpl implements MenuItemService {
 		item.setPrice(price);
 	}
 
-	/** Deletes the file that is no longer used: the old one after a commit, the new one after a rollback. */
 	private void replaceImage(MenuItem item, String newImage) {
-		String oldImage = item.getImagePath();
+		imageService.deleteUnusedLater(item.getImagePath(), newImage);
 		item.setImagePath(newImage);
-		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-			@Override
-			public void afterCompletion(int status) {
-				String unused = status == STATUS_COMMITTED ? oldImage : newImage;
-				if (unused != null) {
-					imageService.delete(unused);
-				}
-			}
-		});
 	}
 
 	private MenuItem findForUpdate(Long id) {
