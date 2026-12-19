@@ -1,4 +1,5 @@
 HELP.md
+/data/
 local.properties
 target/
 .mvn/wrapper/maven-wrapper.jar

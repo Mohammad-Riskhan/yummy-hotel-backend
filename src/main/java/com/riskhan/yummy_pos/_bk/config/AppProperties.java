@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties("app")
-public record AppProperties(Jwt jwt, Cors cors, Admin admin) {
+public record AppProperties(Jwt jwt, Cors cors, Admin admin, Images images) {
 
 	public record Jwt(String secret, int accessMinutes, int refreshHours) {
 	}
@@ -14,6 +14,9 @@ public record AppProperties(Jwt jwt, Cors cors, Admin admin) {
 	}
 
 	public record Admin(String username, String password) {
+	}
+
+	public record Images(String dir) {
 	}
 
 }
