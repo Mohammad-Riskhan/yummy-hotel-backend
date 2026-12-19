@@ -41,6 +41,7 @@ Controller → service interface → `service.impl` → repository. Controllers 
 - **Locking:** lock the order row first, then ingredient rows in ID order.
 - **Business day:** starts at the hour in the settings (4 AM by default), so use `BusinessTime.businessDate` and `startOf` for order dates and reports, never the calendar date.
 - **Order services:** load and return orders through `OrderAccess`; only `KitchenService` sends or voids lines.
+- **Reports:** SQL is in `ReportRepository`, and columns and totals are in `ReportServiceImpl`. Sales count on the paid date and refunds on the refund date, so past days never change.
 - **Approval:** only `ApprovalService` checks it. A manager approves by sending credentials with the cashier's request. Wrong approver credentials return 403, not 401, because a 401 makes the frontend refresh the cashier's token.
 - **Failed logins:** attempts are counted in a separate transaction, so a rollback does not lose them.
 - **Menu photos:** files live in `app.images.dir` (`./data/menu-images`, not committed); the table stores only the file name. `GET /api/menu-images/{file}` is public, because an `img` tag cannot send a token.
