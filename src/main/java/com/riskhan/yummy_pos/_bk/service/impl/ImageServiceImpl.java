@@ -11,6 +11,8 @@ import java.util.regex.Pattern;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.riskhan.yummy_pos._bk.config.AppProperties;
 import com.riskhan.yummy_pos._bk.exception.InvalidInputException;
@@ -57,7 +59,19 @@ public class ImageServiceImpl implements ImageService {
 	}
 
 	@Override
-	public void delete(String fileName) {
+	public void deleteUnusedLater(String oldImage, String newImage) {
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCompletion(int status) {
+				String unused = status == STATUS_COMMITTED ? oldImage : newImage;
+				if (unused != null) {
+					delete(unused);
+				}
+			}
+		});
+	}
+
+	private void delete(String fileName) {
 		try {
 			Files.deleteIfExists(folder.resolve(fileName));
 		}
