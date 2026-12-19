@@ -3,6 +3,7 @@ package com.riskhan.yummy_pos._bk.service.impl;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -15,7 +16,10 @@ import com.riskhan.yummy_pos._bk.dto.response.IngredientResponse;
 import com.riskhan.yummy_pos._bk.dto.response.LowStockResponse;
 import com.riskhan.yummy_pos._bk.dto.response.PageResponse;
 import com.riskhan.yummy_pos._bk.dto.response.StockMovementResponse;
+import com.riskhan.yummy_pos._bk.dto.response.StockShortageResponse;
 import com.riskhan.yummy_pos._bk.entity.Ingredient;
+import com.riskhan.yummy_pos._bk.entity.Order;
+import com.riskhan.yummy_pos._bk.entity.OrderLineIngredient;
 import com.riskhan.yummy_pos._bk.entity.Purchase;
 import com.riskhan.yummy_pos._bk.entity.PurchaseLine;
 import com.riskhan.yummy_pos._bk.entity.StockMovement;
@@ -98,6 +102,46 @@ public class StockServiceImpl implements StockService {
 			movement.setReferenceId(purchase.getId());
 			movementRepository.save(movement);
 		}
+	}
+
+	@Override
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void sell(Order order, List<OrderLineIngredient> usages, User user) {
+		for (OrderLineIngredient usage : usages) {
+			saveOrderMovement(order, usage, StockMovementType.SALE, usage.getQuantity().negate(), user, null);
+		}
+	}
+
+	@Override
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void reverseSale(Order order, List<OrderLineIngredient> usages, User user, boolean prepared,
+			String reason) {
+		for (OrderLineIngredient usage : usages) {
+			saveOrderMovement(order, usage, StockMovementType.VOID_RETURN, usage.getQuantity(), user, reason);
+			if (prepared) {
+				saveOrderMovement(order, usage, StockMovementType.WASTAGE, usage.getQuantity().negate(), user, reason);
+			}
+		}
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<StockShortageResponse> findShortages(Map<Long, BigDecimal> needed) {
+		return ingredientRepository.findAllById(needed.keySet()).stream()
+				.filter(ingredient -> ingredient.getQuantity().compareTo(needed.get(ingredient.getId())) < 0)
+				.map(ingredient -> new StockShortageResponse(ingredient.getName(), ingredient.getUnit(),
+						needed.get(ingredient.getId()), ingredient.getQuantity()))
+				.toList();
+	}
+
+	private void saveOrderMovement(Order order, OrderLineIngredient usage, StockMovementType type,
+			BigDecimal change, User user, String reason) {
+		StockMovement movement = move(usage.getIngredient(), type, change, usage.getUnitCost(), user);
+		movement.setReferenceType(StockReferenceType.ORDER);
+		movement.setReferenceId(order.getId());
+		String source = "Order " + order.getOrderNo();
+		movement.setReason(reason == null ? source : source + ": " + reason);
+		movementRepository.save(movement);
 	}
 
 	/** Changes the quantity and returns the matching movement, which the caller completes and saves. */
