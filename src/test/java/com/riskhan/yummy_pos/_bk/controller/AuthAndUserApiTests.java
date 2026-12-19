@@ -11,49 +11,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import com.riskhan.yummy_pos._bk.entity.User;
 import com.riskhan.yummy_pos._bk.enums.Role;
-import com.riskhan.yummy_pos._bk.repository.RefreshTokenRepository;
-import com.riskhan.yummy_pos._bk.repository.UserRepository;
-import com.riskhan.yummy_pos._bk.security.JwtService;
-import com.riskhan.yummy_pos._bk.security.PasswordHasher;
 
 import jakarta.servlet.http.Cookie;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@ActiveProfiles("test")
-class AuthAndUserApiTests {
-
-	private static final String PASSWORD = "password-1";
-
-	@Autowired
-	private MockMvc mvc;
-	@Autowired
-	private UserRepository userRepository;
-	@Autowired
-	private RefreshTokenRepository refreshTokenRepository;
-	@Autowired
-	private PasswordHasher passwordHasher;
-	@Autowired
-	private JwtService jwtService;
+class AuthAndUserApiTests extends ApiTestSupport {
 
 	private User admin;
 	private User cashier;
 
 	@BeforeEach
 	void setUp() {
-		refreshTokenRepository.deleteAll();
-		userRepository.deleteAll();
+		deleteUsers();
 		admin = saveUser("boss", Role.ADMIN);
 		cashier = saveUser("cash", Role.CASHIER);
 	}
@@ -168,27 +140,9 @@ class AuthAndUserApiTests {
 				.andExpect(status().isForbidden());
 	}
 
-	private User saveUser(String username, Role role) {
-		User user = new User();
-		user.setUsername(username);
-		user.setFullName(username);
-		user.setRole(role);
-		user.setPasswordHash(passwordHasher.hash("password", PASSWORD));
-		user.setMustChangePassword(false);
-		return userRepository.save(user);
-	}
-
 	private ResultActions login(String username, String password) throws Exception {
 		return mvc.perform(json(post("/api/auth/login"),
 				"{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}"));
-	}
-
-	private MockHttpServletRequestBuilder as(User user, MockHttpServletRequestBuilder request) {
-		return request.header("Authorization", "Bearer " + jwtService.createAccessToken(user.getId()));
-	}
-
-	private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, String body) {
-		return request.contentType(MediaType.APPLICATION_JSON).content(body);
 	}
 
 }
