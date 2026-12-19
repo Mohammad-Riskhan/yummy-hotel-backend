@@ -38,7 +38,8 @@ abstract class ApiTestSupport {
 
 	/** Children come before their parents. Add each new table here. */
 	void clearDatabase() {
-		for (String table : List.of("stock_movement", "purchase_line", "purchase", "supplier", "recipe_line",
+		for (String table : List.of("order_line_ingredient", "order_line", "orders", "order_number",
+				"dining_table", "stock_movement", "purchase_line", "purchase", "supplier", "recipe_line",
 				"menu_item", "ingredient", "category", "refresh_token", "users")) {
 			jdbcTemplate.update("delete from " + table);
 		}
