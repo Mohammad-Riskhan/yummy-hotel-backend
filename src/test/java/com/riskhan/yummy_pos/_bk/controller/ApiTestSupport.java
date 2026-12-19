@@ -1,16 +1,18 @@
 package com.riskhan.yummy_pos._bk.controller;
 
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 
 import com.riskhan.yummy_pos._bk.entity.User;
 import com.riskhan.yummy_pos._bk.enums.Role;
-import com.riskhan.yummy_pos._bk.repository.RefreshTokenRepository;
 import com.riskhan.yummy_pos._bk.repository.UserRepository;
 import com.riskhan.yummy_pos._bk.security.JwtService;
 import com.riskhan.yummy_pos._bk.security.PasswordHasher;
@@ -28,15 +30,18 @@ abstract class ApiTestSupport {
 	@Autowired
 	UserRepository userRepository;
 	@Autowired
-	private RefreshTokenRepository refreshTokenRepository;
+	private JdbcTemplate jdbcTemplate;
 	@Autowired
 	private PasswordHasher passwordHasher;
 	@Autowired
 	private JwtService jwtService;
 
-	void deleteUsers() {
-		refreshTokenRepository.deleteAll();
-		userRepository.deleteAll();
+	/** Children come before their parents. Add each new table here. */
+	void clearDatabase() {
+		for (String table : List.of("stock_movement", "purchase_line", "purchase", "supplier", "recipe_line",
+				"menu_item", "ingredient", "category", "refresh_token", "users")) {
+			jdbcTemplate.update("delete from " + table);
+		}
 	}
 
 	User saveUser(String username, Role role) {

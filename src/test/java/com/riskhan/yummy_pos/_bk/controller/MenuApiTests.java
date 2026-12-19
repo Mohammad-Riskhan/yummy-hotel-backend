@@ -28,7 +28,6 @@ import com.riskhan.yummy_pos._bk.enums.Unit;
 import com.riskhan.yummy_pos._bk.repository.CategoryRepository;
 import com.riskhan.yummy_pos._bk.repository.IngredientRepository;
 import com.riskhan.yummy_pos._bk.repository.MenuItemRepository;
-import com.riskhan.yummy_pos._bk.repository.RecipeLineRepository;
 
 class MenuApiTests extends ApiTestSupport {
 
@@ -40,8 +39,6 @@ class MenuApiTests extends ApiTestSupport {
 	private IngredientRepository ingredientRepository;
 	@Autowired
 	private MenuItemRepository menuItemRepository;
-	@Autowired
-	private RecipeLineRepository recipeLineRepository;
 
 	private User manager;
 	private User cashier;
@@ -52,11 +49,7 @@ class MenuApiTests extends ApiTestSupport {
 
 	@BeforeEach
 	void setUp() {
-		recipeLineRepository.deleteAll();
-		menuItemRepository.deleteAll();
-		ingredientRepository.deleteAll();
-		categoryRepository.deleteAll();
-		deleteUsers();
+		clearDatabase();
 		manager = saveUser("manager", Role.MANAGER);
 		cashier = saveUser("cash", Role.CASHIER);
 

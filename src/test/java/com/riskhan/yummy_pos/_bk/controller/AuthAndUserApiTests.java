@@ -25,7 +25,7 @@ class AuthAndUserApiTests extends ApiTestSupport {
 
 	@BeforeEach
 	void setUp() {
-		deleteUsers();
+		clearDatabase();
 		admin = saveUser("boss", Role.ADMIN);
 		cashier = saveUser("cash", Role.CASHIER);
 	}
