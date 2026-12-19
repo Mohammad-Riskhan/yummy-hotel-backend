@@ -9,6 +9,7 @@ import org.hibernate.type.SqlTypes;
 import com.riskhan.yummy_pos._bk.enums.LineStatus;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -50,6 +51,10 @@ public class OrderLine {
 
 	@Column(nullable = false)
 	private int quantity;
+
+	/** Null when there is no discount on this line. */
+	@Embedded
+	private Discount discount;
 
 	@Column(nullable = false, precision = 12, scale = 2)
 	private BigDecimal lineNet = BigDecimal.ZERO;
