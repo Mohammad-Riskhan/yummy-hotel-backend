@@ -18,7 +18,7 @@ import com.riskhan.yummy_pos._bk.security.AuthUser;
 
 public interface OrderService {
 
-	/** Filters that are null are not used. The dates are the day the order was made. */
+	/** Filters that are null are not used. The dates are the business day the order was made. */
 	PageResponse<OrderSummaryResponse> search(OrderStatus status, OrderType type, LocalDate from, LocalDate to,
 			String search, int page);
 
