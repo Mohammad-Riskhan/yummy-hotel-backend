@@ -1,4 +1,6 @@
 # Copy this file to local.properties and fill in the values. Never commit local.properties.
+# Development has its own database, because yummy_pos can be the live one.
+DB_URL=jdbc:mysql://localhost:3306/yummy_pos_dev?createDatabaseIfNotExist=true&connectionTimeZone=UTC
 DB_USERNAME=root
 DB_PASSWORD=
 
