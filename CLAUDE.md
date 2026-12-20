@@ -30,6 +30,7 @@ To run the app, copy `local.properties.example` to `local.properties` (not commi
 - Run `./mvnw test` before committing.
 - Merge finished features into `development`. `main` receives only tested releases from `development`.
 - Do not rewrite history that has been pushed.
+- A push to `development` runs the checks on GitHub, and a push to `main` also updates the public demo (`.github/workflows/ci-cd.yml`, see `deploy/server/CI-CD.md`).
 
 ## Architecture
 
