@@ -46,4 +46,5 @@ Controller → service interface → `service.impl` → repository. Controllers 
 - **Failed logins:** attempts are counted in a separate transaction, so a rollback does not lose them.
 - **Menu photos:** files live in `app.images.dir` (`./data/menu-images`, not committed); the table stores only the file name. `GET /api/menu-images/{file}` is public, because an `img` tag cannot send a token.
 - **CORS:** configured once in Spring Security; no `@CrossOrigin`.
+- **Production:** `deploy/install.ps1` installs or updates the live app in `C:\YummyPOS` (port 8090, database `yummy_pos`). The backend then serves the React app through `WebAppConfig`. Test changes to these scripts with a practice installation, see `deploy/README.md`.
 - **Schema:** changes go through Flyway migrations only. Never edit a migration that has been pushed. The order table is named `orders`.
