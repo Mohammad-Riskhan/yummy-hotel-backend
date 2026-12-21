@@ -1,0 +1,67 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [development, main]
+  pull_request:
+    branches: [development, main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      # A temporary database, only for the tests.
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -ptest"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    env:
+      TEST_DB_USERNAME: root
+      TEST_DB_PASSWORD: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Run the tests and build the WAR
+        run: sh mvnw -B -ntp package
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: backend
+          path: target/*.war
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: Deploy to the demo server
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency: deploy
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: backend
+      - name: Send the new version to the server
+        env:
+          # SERVER is the known_hosts line: "IP ssh-ed25519 AAAA..."
+          SERVER: ${{ secrets.SERVER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SERVER" > ~/.ssh/known_hosts
+          (umask 077; printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/key)
+          ssh -i ~/.ssh/key -o IdentitiesOnly=yes "yummydeploy@${SERVER%% *}" < yummy_pos_bk-*.war
