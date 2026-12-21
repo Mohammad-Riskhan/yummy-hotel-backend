@@ -1,0 +1,6 @@
+package com.riskhan.yummy_pos._bk.enums;
+
+public enum SettingKey {
+	RESTAURANT_NAME, ADDRESS, PHONE, LOGO_PATH, BILL_FOOTER, CASHIER_DISCOUNT_LIMIT, DELIVERY_CHARGE, PAPER_WIDTH,
+	DAY_START_HOUR
+}

@@ -1,0 +1,76 @@
+#!/bin/bash
+# Puts a new version on the demo server. Installed as /usr/local/sbin/yummy-deploy, see CI-CD.md.
+# The SSH keys of GitHub can run only this script. The new version comes through standard input:
+#   yummy-deploy backend  < app.war
+#   yummy-deploy frontend < website.tar.gz
+set -euo pipefail
+umask 022
+
+WEB=/var/www/yummy
+APP=/opt/yummy-pos
+BACKUPS=/var/backups/yummy-pos
+HEALTH=http://127.0.0.1:8085/api/auth/me
+
+exec 9>/run/lock/yummy-deploy.lock
+flock -w 300 9 || { echo "Another deployment is still running."; exit 1; }
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+restart_and_check() {
+	systemctl restart yummy-pos
+	for _ in $(seq 60); do
+		sleep 3
+		if curl -s -m 5 "$HEALTH" | grep -q '"code":"UNAUTHORIZED"'; then
+			return 0
+		fi
+	done
+	return 1
+}
+
+deploy_backend() {
+	cat > "$work/app.war"
+	[ "$(head -c 2 "$work/app.war")" = PK ] || { echo "This is not a WAR file."; exit 1; }
+
+	# The new version may change the database.
+	install -d -m 700 "$BACKUPS"
+	mysqldump --defaults-file=/etc/mysql/debian.cnf --single-transaction yummy_pos | gzip \
+		> "$BACKUPS/before-deploy-$(date +%Y%m%d-%H%M%S).sql.gz"
+	ls -1t "$BACKUPS"/before-deploy-*.sql.gz | tail -n +6 | xargs -r rm --
+
+	if [ -f "$APP/app.war" ]; then
+		cp -p "$APP/app.war" "$APP/app.war.old"
+	fi
+	install -o yummypos -g root -m 640 "$work/app.war" "$APP/app.war"
+	if restart_and_check; then
+		echo "Backend deployed."
+		return
+	fi
+
+	echo "The new version did not start:"
+	journalctl -u yummy-pos -n 200 --no-pager -o cat | grep -E 'ERROR|Caused by' | tail -n 5 || true
+	if [ -f "$APP/app.war.old" ]; then
+		cp -p "$APP/app.war.old" "$APP/app.war"
+		restart_and_check && echo "The old version is running again." || echo "The old version did not start either."
+	fi
+	exit 1
+}
+
+deploy_frontend() {
+	mkdir "$work/web"
+	tar -xzf - -C "$work/web" --no-same-owner --no-same-permissions
+	[ -f "$work/web/index.html" ] || { echo "index.html is missing."; exit 1; }
+	[ -z "$(find "$work/web" ! -type f ! -type d)" ] || { echo "Only files and folders are allowed."; exit 1; }
+
+	# New files first, then the page that uses them, then the old files are removed.
+	rsync -rt --exclude=index.html "$work/web/" "$WEB/"
+	install -m 644 "$work/web/index.html" "$WEB/index.html"
+	rsync -rt --delete "$work/web/" "$WEB/"
+	chown -R ubuntu:www-data "$WEB"
+	echo "Website deployed."
+}
+
+case "${1:-}" in
+	backend) deploy_backend ;;
+	frontend) deploy_frontend ;;
+	*) echo "Use: yummy-deploy backend|frontend"; exit 2 ;;
+esac
